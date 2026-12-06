@@ -1,4 +1,4 @@
-# CLAUDE.md
+﻿# CLAUDE.md
 
 이 파일은 Claude Code(claude.ai/code)가 이 저장소에서 작업할 때 따라야 할 지침입니다.
 
@@ -29,7 +29,7 @@ Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 �
 ## 핵심 규칙
 
 ### 인증·데이터 (F1)
-- 로그인하지 않은 사용자는 모든 페이지와 API(Server Action 포함)에 접근할 수 없다 (`middleware.ts`).
+- 로그인하지 않은 사용자는 모든 페이지와 API(Server Action 포함)에 접근할 수 없다 (`src/proxy.ts`).
 - 모든 데이터(뉴스, 카테고리)는 Clerk `userId`로 분리하고, 쿼리마다 `userId` 조건을 넣는다.
 
 ### 가져오기·저장 흐름 (F2, F7)
@@ -67,7 +67,7 @@ Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 �
 - 한 뉴스(article)는 여러 원문 링크(article_sources)를 가질 수 있다.
 
 ## 파일 구조 (예정, PRD §9)
-`middleware.ts`, `drizzle.config.ts`, `src/db/{schema,index}.ts`, `src/lib/{rss,claude,notion}.ts`, `src/app/{page,saved/page,categories/page}.tsx`, `src/app/actions/*.ts`, `src/components/{NewsCard,CategoryFilter}.tsx`
+`src/proxy.ts`, `drizzle.config.ts`, `src/db/{schema,index}.ts`, `src/lib/{rss,claude,notion}.ts`, `src/app/{page,saved/page,categories/page}.tsx`, `src/app/actions/*.ts`, `src/components/{NewsCard,CategoryFilter}.tsx`
 
 ## 환경 변수
 `.env.local`에 둔다 (커밋 금지): `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `DATABASE_URL`, `ANTHROPIC_API_KEY`, `NOTION_MCP_TOKEN`, `NOTION_PARENT_PAGE_ID`
