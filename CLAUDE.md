@@ -62,7 +62,7 @@ Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 �
 ## 데이터 모델 (PRD §8)
 - `categories`: id, userId, name, createdAt — unique(userId, name)
 - `articles`: id, userId, titleKo, summaryKo, originalTitle, categoryId(nullable), publishedAt, savedAt
-- `article_sources`: id, articleId, source, url — unique(userId, url)
+- `article_sources`: id, userId, articleId, source, url, author(nullable) — unique(userId, url)
 - `notion_saves`: id, articleId, notionPageUrl, savedAt
 - 한 뉴스(article)는 여러 원문 링크(article_sources)를 가질 수 있다.
 

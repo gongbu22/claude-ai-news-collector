@@ -130,7 +130,7 @@
 |---|---|
 | `categories` | id, userId, name, createdAt — unique(userId, name) |
 | `articles` | id, userId, titleKo, summaryKo, originalTitle, categoryId (nullable = 미분류), publishedAt, savedAt |
-| `article_sources` | id, articleId, source (TechCrunch / The Verge), url — unique(userId, url) |
+| `article_sources` | id, userId, articleId, source (TechCrunch / The Verge), url, author (nullable, 원문 작성자) — unique(userId, url) |
 | `notion_saves` | id, articleId, notionPageUrl, savedAt |
 
 - 한 뉴스(article)는 여러 원문 링크(article_sources)를 가질 수 있음 (같은 사건 중복 병합)
