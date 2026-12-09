@@ -33,8 +33,11 @@ Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 �
 - 모든 데이터(뉴스, 카테고리)는 Clerk `userId`로 분리하고, 쿼리마다 `userId` 조건을 넣는다.
 
 ### 가져오기·저장 흐름 (F2, F7)
-- "뉴스 가져오기"는 두 RSS를 **병렬 수집** → 중복 제거 → 새 기사만 Claude에 전달 → 카드로 표시한다. **이 시점에는 DB에 저장하지 않는다.**
-- DB 저장은 "저장하기"를 눌렀을 때만 한다. 저장 후 버튼은 "저장됨"으로 바꿔 재저장을 막는다.
+- "뉴스 가져오기"는 두 RSS를 **병렬 수집**(`Promise.allSettled`, 한 소스가 실패해도 나머지는 처리) → **지난 24시간** 기사만 → URL 중복 제거 → 새 기사를 **`articles`/`article_sources`에 바로 저장** → 카드로 표시한다. (`src/lib/rss.ts`, `src/app/actions/news.ts`)
+- Claude 연동 전 임시 값: `titleKo` = 원문 제목, `summaryKo` = RSS 설명, `categoryId` = null. Claude 연동 후에는 번역·요약·분류 결과로 대체한다.
+- Neon HTTP 드라이버는 transaction이 없다. 기사 저장 후 소스 저장이 실패하면 방금 넣은 기사를 지운다.
+- RSS 요청에는 User-Agent가 필요하다 (없으면 403).
+- "저장하기" 버튼의 역할은 가져오기 즉시 저장 방식과 겹치므로 카드 UI 단계에서 다시 정한다. 저장 후 버튼을 "저장됨"으로 바꿔 재저장을 막는다는 원칙은 유지한다.
 - 로딩 상태와 오류 메시지를 표시하고, 새 기사가 없으면 "새 뉴스가 없습니다"를 안내한다.
 - 원문 링크는 `target="_blank"` + `rel="noopener noreferrer"`로 연다.
 

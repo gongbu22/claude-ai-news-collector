@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Dashboard from "@/components/Dashboard";
+import FetchNewsButton from "@/components/FetchNewsButton";
 import Header from "@/components/Header";
 import { getDashboardData } from "@/lib/dashboard";
 
@@ -13,11 +14,14 @@ export default function DashboardPage() {
     <>
       <Header />
       <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 sm:px-6">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">AI 뉴스 대시보드</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            저장한 TechCrunch · The Verge AI 뉴스를 최신순으로 보여줍니다
-          </p>
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight">AI 뉴스 대시보드</h1>
+            <p className="mt-1 text-sm text-zinc-500">
+              저장한 TechCrunch · The Verge AI 뉴스를 최신순으로 보여줍니다
+            </p>
+          </div>
+          <FetchNewsButton />
         </div>
 
         {/* 세션을 읽으므로 요청 시점에 스트리밍된다 */}
