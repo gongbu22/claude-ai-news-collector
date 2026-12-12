@@ -207,7 +207,7 @@
     <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300">
       모델 출시
     </span>
-    {/* Claude가 새로 만든 카테고리일 때만 */}
+    {/* 모델이 새로 만든 카테고리일 때만 */}
     <span className="text-xs text-zinc-400">새 카테고리</span>
   </div>
 
@@ -288,7 +288,7 @@
 ### 6.1 로딩 (뉴스 가져오기 중)
 
 - "뉴스 가져오기" 버튼: `disabled` + 스피너 + `가져오는 중…`.
-- 카드 목록 자리에 스켈레톤 카드 6개를 표시하고, 위에 `text-sm text-zinc-500`으로 "뉴스를 수집하고 한국어로 요약하고 있어요. 잠시만 기다려 주세요."를 띄운다 (Claude 호출이 수십 초 걸릴 수 있으므로).
+- 카드 목록 자리에 스켈레톤 카드 6개를 표시하고, 위에 `text-sm text-zinc-500`으로 "뉴스를 수집하고 한국어로 요약하고 있어요. 잠시만 기다려 주세요."를 띄운다 (AI 호출이 수십 초 걸릴 수 있으므로).
 
 ```tsx
 <div className="animate-pulse rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900">

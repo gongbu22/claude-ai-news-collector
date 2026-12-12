@@ -1,7 +1,7 @@
 # PRD — AI 뉴스 수집기 (AI News Collector)
 
 ## 1. 개요
-해외 AI 뉴스를 RSS로 필요할 때마다 가져와 Claude AI가 **한국어로 번역·요약**하고 **카테고리별로 자동 분류**하여 카드 형태로 보여주는 웹 애플리케이션.
+해외 AI 뉴스를 RSS로 필요할 때마다 가져와 OpenAI 모델이 **한국어로 번역·요약**하고 **카테고리별로 자동 분류**하여 카드 형태로 보여주는 웹 애플리케이션.
 사용자는 마음에 드는 뉴스를 데이터베이스에 저장하거나 Notion에 저장할 수 있고, 원문 기사로 바로 이동할 수 있다.
 
 ## 2. 목표
@@ -25,8 +25,8 @@
 1. 앱 접속 → **로그인** (미로그인 시 로그인 페이지로 이동)
 2. 메인 화면: 카테고리 필터 + 뉴스 카드 목록 + **"뉴스 가져오기"** 버튼
 3. "뉴스 가져오기" 클릭 → 지난 24시간의 RSS 수집 → URL 중복 제거 → 새 기사를 `articles`에 **바로 저장** → 카드로 표시
-   - 현재 단계: Claude 연동 전이라 한국어 제목·요약 자리에 원문 제목과 RSS 설명을 임시로 넣고 카테고리는 "미분류"로 둔다.
-   - Claude 연동 후: 번역·요약·분류·같은 사건 중복 판정이 이 단계에 추가되어 임시 값을 대체한다.
+   - 새 기사 중 최신 5개만 OpenAI로 한국어 번역·요약·분류하고, 같은 사건 중복은 카드 하나로 합친다.
+   - OpenAI 처리에 실패하면 저장하지 않고 오류를 보여준다.
 4. 카드의 **"저장하기"** 클릭 → (이 흐름은 "가져오기 시 즉시 저장"으로 바뀌어 재검토 필요. 아래 F7 참고)
 5. 카드의 **"원문보기"** 클릭 → 원문 기사를 새 탭에서 열기
 6. 카드의 **"Notion 저장"** 클릭 → Notion에 해당 뉴스 페이지 생성
@@ -45,18 +45,19 @@
 - 버튼 클릭 시 두 RSS 피드를 병렬로 수집하고, **발행일이 지난 24시간 이내인 기사만** 대상으로 한다 (발행일이 없는 기사는 제외)
 - 한 소스가 실패해도 나머지 소스는 처리하고, 실패한 소스 이름을 알린다. 두 소스가 모두 실패하면 오류로 처리한다
 - 각 기사에서 제목, 링크, 설명, 발행일, 작성자 추출
-- 중복 제거(F5) 후 새 기사만 `articles` / `article_sources`에 저장한다 (가져오기 시점에 DB에 저장)
-- 현재 단계(Claude 연동 전): `titleKo`에는 원문 제목, `summaryKo`에는 RSS 설명(HTML 제거, 최대 500자)을 임시로 저장하고 `categoryId`는 null
-- Claude 연동 후: 새 기사만 Claude에 전달해 번역·요약·분류 결과로 임시 값을 대체한다
+- 중복 제거(F5) 후 **새 기사 중 최신 5개**만 처리한다 (버튼을 다시 누르면 아직 저장하지 않은 그다음 기사를 가져온다)
+- 이 5개를 OpenAI 모델에 한 번에 전달해 번역·요약·분류·같은 사건 중복 판정을 받고, 결과를 `articles` / `article_sources`에 저장한다 (가져오기 시점에 DB에 저장)
+- **OpenAI 호출이 실패하면 아무것도 저장하지 않고 오류를 표시한다.** 다시 누르면 같은 기사를 처음부터 다시 처리한다
+- 모델 출력은 저장 전에 검증한다 (입력 id 누락 여부, `duplicateOf` 유효성, 기존 카테고리와의 이름 중복)
 - 처리 중에는 로딩 상태 표시, 실패 시 오류 메시지 표시
 - 새 기사가 없으면 "새 뉴스가 없습니다" 안내
 
-### F3. 번역·요약 (Claude)
+### F3. 번역·요약 (OpenAI)
 - 기사마다 한국어 제목과 3~4문장 한국어 요약 생성
 - 고유명사(회사·제품·모델명)는 원어 유지 가능
 
-### F4. 카테고리 (Claude 제안 + 사용자 관리)
-- 처음에는 카테고리가 없으며, Claude가 기사 내용을 보고 카테고리를 **제안**해 분류한다
+### F4. 카테고리 (AI 제안 + 사용자 관리)
+- 처음에는 카테고리가 없으며, 모델이 기사 내용을 보고 카테고리를 **제안**해 분류한다
 - 기존 카테고리가 있으면 우선 재사용하고, 어떤 카테고리에도 맞지 않을 때만 새 카테고리를 제안한다 (카테고리가 무분별하게 늘어나지 않도록)
 - 새로 제안된 카테고리는 카테고리 목록에 자동 추가
 - 사용자는 카테고리를 언제든 추가 / 이름 수정 / 삭제할 수 있다
@@ -65,7 +66,7 @@
 
 ### F5. 중복 처리
 - **URL 중복:** 정규화한 URL(쿼리스트링·끝 슬래시 제거) 기준으로, 이미 DB에 저장된 기사와 한 번의 수집 안에서 겹치는 기사를 제외
-- **같은 사건 중복:** TechCrunch와 The Verge가 같은 뉴스를 다룬 경우 Claude가 같은 사건으로 판단해 하나의 카드로 합치고, 원문 링크는 소스별로 모두 표시 (예: "원문보기: TechCrunch / The Verge")
+- **같은 사건 중복:** TechCrunch와 The Verge가 같은 뉴스를 다룬 경우 모델이 같은 사건으로 판단해 하나의 카드로 합치고, 원문 링크는 소스별로 모두 표시 (예: "원문보기: TechCrunch / The Verge")
 - DB에는 (사용자, URL) unique 제약을 두어 같은 기사가 두 번 저장되지 않도록 함
 
 ### F6. 뉴스 카드
@@ -96,18 +97,15 @@
 | 인증 | Clerk (`@clerk/nextjs`) |
 | 데이터베이스 | Neon (Postgres) + Drizzle ORM / drizzle-kit |
 | RSS 파싱 | `rss-parser` |
-| 번역·요약·분류 | Claude API (`@anthropic-ai/sdk`) |
+| 번역·요약·분류 | OpenAI API (`openai`, Responses API) |
 | Notion 저장 | Notion MCP 서버 |
 
 ## 7. 외부 연동 상세
 
-### 7.1 Claude API
-- 모델: **Claude Sonnet 5.5** (`claude-sonnet-5-5`)
-  - 번역·요약·분류 작업에 충분한 성능, Opus보다 저렴 (입력 $2 / 출력 $10 per 1M 토큰)
-  - `output_config.effort: "low"`로 비용·속도 최적화
-  - 거절(refusal) 대비 서버측 fallback 사용 (`fallbacks: "default"`)
-- 호출 방식: 수집된 새 기사 묶음 + 기존 카테고리 목록을 한 번에 전달
-- 출력 형식: **structured outputs** (`output_config.format`, JSON schema)로 강제
+### 7.1 OpenAI API
+- 모델: 환경 변수 `OPENAI_MODEL`로 지정 (번역·요약·분류에 충분한 비용 대비 성능의 모델을 사용자가 선택)
+- 호출 방식: 수집된 새 기사 묶음 + 기존 카테고리 목록을 한 번에 전달 (Responses API)
+- 출력 형식: **structured outputs** (`text.format`, `type: "json_schema"`, `strict: true`)로 강제
 
 ```json
 [
@@ -121,14 +119,13 @@
   }
 ]
 ```
-- 응답의 `stop_reason`을 확인한 뒤 결과 사용
+- 응답 `status`가 `completed`인지, 거절(refusal)·`incomplete_details`가 없는지 확인한 뒤 결과 사용
 
 ### 7.2 Notion MCP
-- Claude API의 MCP connector로 Notion 호스팅 MCP 서버(`https://mcp.notion.com/mcp`) 연결
-  - `mcp_servers: [{ type: "url", url, name: "notion", authorization_token }]`
-  - `tools: [{ type: "mcp_toolset", mcp_server_name: "notion" }]`
-  - beta 헤더 `mcp-client-2025-11-20`
-- Claude가 Notion MCP의 페이지 생성 도구를 호출해 지정된 부모 페이지 아래에 뉴스 페이지 생성
+- OpenAI Responses API의 원격 MCP 도구로 Notion 호스팅 MCP 서버(`https://mcp.notion.com/mcp`) 연결
+  - `tools: [{ type: "mcp", server_label: "notion", server_url, authorization, require_approval: "never" }]`
+  - 구현 전에 OpenAI 공식 문서로 필드명을 다시 확인
+- 모델이 Notion MCP의 페이지 생성 도구를 호출해 지정된 부모 페이지 아래에 뉴스 페이지 생성
 - 노션 OAuth 토큰과 부모 페이지 ID는 환경 변수로 관리 (개인 사용 기준)
 
 ## 8. 데이터 모델 (Drizzle)
@@ -148,7 +145,7 @@ drizzle.config.ts
 src/
   db/schema.ts, db/index.ts      # Drizzle 스키마, Neon 연결
   lib/rss.ts                     # RSS 수집, URL 정규화
-  lib/claude.ts                  # 번역·요약·분류·중복 판정
+  lib/ai.ts                      # 번역·요약·분류·중복 판정
   lib/notion.ts                  # Notion MCP 저장
   app/page.tsx                   # 메인: 뉴스 가져오기 + 카드 + 필터
   app/saved/page.tsx             # 저장된 뉴스
@@ -164,14 +161,15 @@ src/
 | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` | Clerk 공개 키 |
 | `CLERK_SECRET_KEY` | Clerk 비밀 키 |
 | `DATABASE_URL` | Neon 연결 문자열 |
-| `ANTHROPIC_API_KEY` | Claude API 키 |
+| `OPENAI_API_KEY` | OpenAI API 키 |
+| `OPENAI_MODEL` | 번역·요약·분류에 쓸 OpenAI 모델명 |
 | `NOTION_MCP_TOKEN` | Notion MCP OAuth 토큰 |
 | `NOTION_PARENT_PAGE_ID` | 뉴스를 저장할 노션 부모 페이지 ID |
 
 ## 11. 구현 순서
 1. Next.js 프로젝트 생성 + Clerk 로그인
 2. Neon + Drizzle 스키마 / 마이그레이션
-3. RSS 수집 + 중복 제거 + Claude 번역·요약·카테고리 제안
+3. RSS 수집 + 중복 제거 + OpenAI 번역·요약·카테고리 제안
 4. 카드 UI (저장하기 / 원문보기) + 카테고리 필터 + 저장된 뉴스 화면
 5. 카테고리 관리 (추가·수정·삭제)
 6. Notion MCP 저장
@@ -179,7 +177,7 @@ src/
 ## 12. 완료 기준 (검증)
 - [ ] 로그인하지 않으면 앱에 접근할 수 없다
 - [ ] "뉴스 가져오기" 클릭 시 한국어 제목·요약 카드가 표시된다
-- [ ] Claude가 제안한 카테고리로 뉴스가 분류되고, 새 카테고리가 목록에 추가된다
+- [ ] 모델이 제안한 카테고리로 뉴스가 분류되고, 새 카테고리가 목록에 추가된다
 - [ ] 같은 사건을 다룬 두 사이트 기사가 카드 하나로 합쳐진다
 - [ ] 다시 가져와도 이미 저장된 기사는 중복으로 나오지 않는다
 - [ ] "저장하기" 클릭 시 DB에 저장되고 저장된 뉴스 화면에 나타난다
