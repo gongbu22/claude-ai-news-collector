@@ -29,7 +29,7 @@
 | 메타 텍스트 (출처·날짜) | `text-zinc-500` | `dark:text-zinc-500` |
 | 강조 (주 버튼, 선택된 칩) | `bg-indigo-600` / `text-white` | `dark:bg-indigo-500` |
 | 강조 텍스트·링크 | `text-indigo-600` | `dark:text-indigo-400` |
-| 성공 (저장됨, Notion 저장됨) | `text-emerald-600` | `dark:text-emerald-400` |
+| 성공 (저장됨) | `text-emerald-600` | `dark:text-emerald-400` |
 | 오류 | `text-red-600` / `bg-red-50` | `dark:text-red-400` / `dark:bg-red-950/40` |
 
 ### 2.2 타이포그래피
@@ -196,7 +196,7 @@
 │                                  │
 │ TechCrunch · The Verge · 12월 7일  │  ← 출처 · 발행일
 │ ──────────────────────────────── │
-│ [저장하기] [Notion 저장]   원문보기 ↗ │  ← 액션
+│ [뉴스 저장]                 원문보기 ↗ │  ← 액션
 └──────────────────────────────────┘
 ```
 
@@ -226,8 +226,7 @@
 
   {/* 액션 */}
   <div className="mt-4 flex items-center gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-    <SaveButton />
-    <NotionButton />
+    <SaveNewsButton />   {/* src/components/SaveNewsButton.tsx */}
     <OriginalLinks />   {/* ml-auto로 오른쪽 정렬 */}
   </div>
 </article>
@@ -260,8 +259,7 @@
 
 | 버튼 | 기본 | 진행 중 | 완료 |
 |---|---|---|---|
-| 저장하기 | 보조 버튼 | `저장 중…` + `disabled` | `✓ 저장됨` (emerald, `disabled`) |
-| Notion 저장 | 보조 버튼 | `Notion 저장 중…` + `disabled` | `✓ Notion 저장됨` + 페이지 열기 링크 |
+| 뉴스 저장 (Notion) | 보조 버튼 | `저장 중…` + `disabled` | `✓ 저장됨` (emerald, `disabled`) + `Notion ↗` 링크 |
 
 - "저장됨"이 된 버튼은 다시 누를 수 없다 (재저장 방지).
 - 실패하면 버튼은 원래 상태로 돌아오고, 카드 액션 영역 아래에 `text-xs text-red-600`으로 짧은 오류를 표시한다.
@@ -273,7 +271,7 @@
 | 종류 | 용도 | 클래스 |
 |---|---|---|
 | 주 버튼 | 뉴스 가져오기 (화면당 하나) | `rounded-full bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-60 dark:bg-indigo-500 dark:hover:bg-indigo-400` |
-| 보조 버튼 | 저장하기, Notion 저장 | `rounded-full border border-zinc-200 px-3 py-1.5 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 disabled:cursor-not-allowed dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800` |
+| 보조 버튼 | 뉴스 저장 | `rounded-full border border-zinc-200 px-3 py-1.5 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 disabled:cursor-not-allowed dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800` |
 | 완료 버튼 | 저장됨 | `rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400` |
 | 텍스트 링크 | 원문보기 | `text-sm font-medium text-indigo-600 hover:underline dark:text-indigo-400` |
 | 위험 버튼 | 카테고리 삭제 | `rounded-full px-3 py-1.5 text-sm font-medium text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40` |

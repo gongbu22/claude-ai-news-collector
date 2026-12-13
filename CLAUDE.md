@@ -13,7 +13,7 @@
 - 기사 본문 크롤링은 하지 않는다. RSS의 제목·설명·링크·발행일만 사용한다.
 
 ## 기술 스택
-Next.js 16 (App Router, TypeScript, Tailwind 4) · Clerk(`@clerk/nextjs`) · Neon Postgres + Drizzle ORM/drizzle-kit · `rss-parser` · OpenAI API(`openai`) · Notion MCP
+Next.js 16 (App Router, TypeScript, Tailwind 4) · Clerk(`@clerk/nextjs`) · Neon Postgres + Drizzle ORM/drizzle-kit · `rss-parser` · OpenAI API(`openai`) · Notion REST API
 
 Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 쓰기 전에 `node_modules/next/dist/docs/`를 확인한다 (`AGENTS.md` 참고).
 
@@ -24,7 +24,7 @@ Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 �
 - `eslint`는 v10인데 `eslint-config-next`는 v9까지만 지원한다. `npm run lint`가 깨지면 이 불일치가 원인일 가능성이 높다.
 
 ## 구현 순서 (PRD §11)
-1. Clerk 로그인 → 2. Neon + Drizzle 스키마/마이그레이션 → 3. RSS 수집 + 중복 제거 + OpenAI 번역·요약·분류 → 4. 카드 UI(저장하기/원문보기) + 카테고리 필터 + 저장된 뉴스 화면 → 5. 카테고리 관리 → 6. Notion 저장
+1. Clerk 로그인 → 2. Neon + Drizzle 스키마/마이그레이션 → 3. RSS 수집 + 중복 제거 + OpenAI 번역·요약·분류 → 4. 카드 UI(원문보기) + 카테고리 필터 + 저장된 뉴스 화면 → 5. 카테고리 관리 → 6. Notion 저장("뉴스 저장" 버튼)
 
 ## 핵심 규칙
 
@@ -39,7 +39,7 @@ Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 �
 - 같은 사건으로 판정된 기사는 `articles` 하나로 합치고 `article_sources`만 늘린다.
 - Neon HTTP 드라이버는 transaction이 없다. 기사 저장 후 소스 저장이 실패하면 방금 넣은 기사를 지운다.
 - RSS 요청에는 User-Agent가 필요하다 (없으면 403).
-- "저장하기" 버튼의 역할은 가져오기 즉시 저장 방식과 겹치므로 카드 UI 단계에서 다시 정한다. 저장 후 버튼을 "저장됨"으로 바꿔 재저장을 막는다는 원칙은 유지한다.
+- DB 저장은 가져오기 시점에 끝나므로 DB 저장용 버튼은 없다. 카드의 "뉴스 저장" 버튼은 Notion 저장이다 (F9).
 - 로딩 상태와 오류 메시지를 표시하고, 새 기사가 없으면 "새 뉴스가 없습니다"를 안내한다.
 - 원문 링크는 `target="_blank"` + `rel="noopener noreferrer"`로 연다.
 
@@ -60,9 +60,9 @@ Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 �
 - 고유명사(회사·제품·모델명)는 원어를 유지해도 된다.
 
 ### Notion (F9, §7.2)
-- Notion SDK가 아니라 OpenAI Responses API의 **원격 MCP 도구**를 쓴다: `tools: [{ type: "mcp", server_label: "notion", server_url: "https://mcp.notion.com/mcp", authorization: NOTION_MCP_TOKEN, require_approval: "never" }]`. 구현 전에 OpenAI 공식 문서로 필드명을 다시 확인한다.
-- `NOTION_PARENT_PAGE_ID` 아래에 페이지를 만든다. 내용은 한국어 제목, 요약, 카테고리, 원문 링크, 발행일이다.
-- 저장 후 카드에 "Notion 저장됨"과 페이지 링크를 표시하고 `notion_saves`에 기록한다.
+- Notion **REST API를 `fetch`로 직접 호출**한다 (SDK와 OpenAI 원격 MCP는 쓰지 않는다). `NOTION_API_KEY`로 인증하고, 데이터베이스는 해당 통합에 연결(공유)돼 있어야 한다. 구현은 `src/lib/notion.ts`(DB·Clerk는 모른다)와 `src/app/actions/notion.ts`다.
+- `NOTION_DATABASE_ID` 데이터베이스에 항목을 만든다. 속성은 `이름`(title, 한국어 제목), `텍스트`(요약), `출처`(url, 첫 번째 원문 링크), `카테고리`(select, 미분류면 생략), `날짜`(발행일)이며, 본문에는 요약과 모든 원문 링크를 넣는다. 속성 이름을 바꾸면 저장이 실패한다.
+- 카드 버튼은 "뉴스 저장" → "저장 중…" → "✓ 저장됨"(`disabled`)으로 바뀌고 Notion 페이지 링크를 함께 표시한다. `notion_saves`에 기록하며, 이미 기록이 있으면 페이지를 새로 만들지 않는다. 기록에 실패하면 방금 만든 페이지를 휴지통으로 보낸다.
 
 ## 데이터 모델 (PRD §8)
 - `categories`: id, userId, name, createdAt — unique(userId, name)
@@ -72,7 +72,7 @@ Next.js 16은 학습 데이터와 API가 다를 수 있다. Next.js 코드를 �
 - 한 뉴스(article)는 여러 원문 링크(article_sources)를 가질 수 있다.
 
 ## 파일 구조 (예정, PRD §9)
-`src/proxy.ts`, `drizzle.config.ts`, `src/db/{schema,index}.ts`, `src/lib/{rss,ai,notion}.ts`, `src/app/{page,saved/page,categories/page}.tsx`, `src/app/actions/*.ts`, `src/components/{NewsCard,CategoryFilter}.tsx`
+`src/proxy.ts`, `drizzle.config.ts`, `src/db/{schema,index}.ts`, `src/lib/{rss,ai,notion}.ts`, `src/app/{page,saved/page,categories/page}.tsx`, `src/app/actions/*.ts`, `src/components/{NewsCard,SaveNewsButton,CategoryFilter}.tsx`
 
 ## 환경 변수
-`.env.local`에 둔다 (커밋 금지): `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `DATABASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `NOTION_MCP_TOKEN`, `NOTION_PARENT_PAGE_ID`
+`.env.local`에 둔다 (커밋 금지): `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `DATABASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`, `NOTION_API_KEY`, `NOTION_DATABASE_ID`

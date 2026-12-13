@@ -1,3 +1,4 @@
+import SaveNewsButton from "@/components/SaveNewsButton";
 import type { NewsItem } from "@/lib/dashboard";
 
 // ui.md §4 뉴스 카드
@@ -39,21 +40,9 @@ export default function NewsCard({ item }: { item: NewsItem }) {
         </p>
       )}
 
-      {/* 액션: DB에서 읽은 뉴스이므로 항상 "저장됨" */}
+      {/* 액션 */}
       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-4 dark:border-zinc-800">
-        <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-400">
-          ✓ 저장됨
-        </span>
-        {item.notionPageUrl && (
-          <a
-            href={item.notionPageUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-full bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 dark:bg-emerald-950/50 dark:text-emerald-400"
-          >
-            ✓ Notion 저장됨 ↗
-          </a>
-        )}
+        <SaveNewsButton articleId={item.id} notionPageUrl={item.notionPageUrl} />
         <OriginalLinks sources={item.sources} />
       </div>
     </article>
